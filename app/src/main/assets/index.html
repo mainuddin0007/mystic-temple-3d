@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Mystic Temple 3D: The Lost Relic</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0c10;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            pointer-events: auto;
+        }
+        .hud-card {
+            background: rgba(15, 52, 67, 0.85);
+            border: 2px solid #c5a059;
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+            text-shadow: 1px 1px 2px #000;
+        }
+        .controls-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            width: 100%;
+            pointer-events: auto;
+            margin-bottom: 20px;
+        }
+        #joystick-zone {
+            width: 130px;
+            height: 130px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(197, 160, 89, 0.5);
+            border-radius: 50%;
+            position: relative;
+            touch-action: none;
+        }
+        #joystick-knob {
+            width: 55px;
+            height: 55px;
+            background: #c5a059;
+            border-radius: 50%;
+            position: absolute;
+            top: 37.5px;
+            left: 37.5px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+            transition: transform 0.05s ease-out;
+        }
+        .action-btns {
+            display: flex;
+            gap: 15px;
+        }
+        .btn-game {
+            width: 75px;
+            height: 75px;
+            background: linear-gradient(135deg, #c5a059, #8c6d33);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.7);
+            cursor: pointer;
+            text-align: center;
+            touch-action: manipulation;
+        }
+        .btn-game:active {
+            transform: scale(0.92);
+            background: linear-gradient(135deg, #a4813f, #6e5223);
+        }
+        #overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 12, 16, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            pointer-events: auto;
+            color: #fff;
+            text-align: center;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+        h1 {
+            color: #c5a059;
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 5px rgba(0,0,0,0.8);
+        }
+        p {
+            color: #c5c6c7;
+            font-size: 16px;
+            max-width: 500px;
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+        .main-btn {
+            background: linear-gradient(135deg, #c5a059, #9c7832);
+            border: 2px solid #fff;
+            color: #fff;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(197, 160, 89, 0.4);
+            transition: all 0.2s;
+        }
+        .main-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div class="hud-top">
+            <div class="hud-card" id="hud-level">লেভেল: ১</div>
+            <div class="hud-card" id="hud-score">স্কোর: ০</div>
+            <div class="hud-card" id="hud-hp">স্বাস্থ্য: ১০০%</div>
+        </div>
+        <div class="controls-area">
+            <div id="joystick-zone">
+                <div id="joystick-knob"></div>
+            </div>
+            <div class="action-btns">
+                <div class="btn-game" id="btn-action">কাজ করুন</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="overlay-screen">
+        <h1>Mystic Temple 3D: The Lost Relic</h1>
+        <p>হিমালয়ের প্রাচীন মন্দিরে স্বাগতম। ৩টি চ্যালেঞ্জিং লেভেল পার করে 'The Lost Relic' উদ্ধার করুন। ফাঁদ থেকে সাবধান এবং ধাঁধা সমাধান করুন!</p>
+        <button class="main-btn" id="start-btn">অ্যাডভেঞ্চার শুরু করুন</button>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        let scene, camera, renderer;
+        let player, floor, walls = [], obstacles = [], collectibles = [], exitPortal;
+        let score = 0, health = 100, currentLevel = 1;
+        let gameState = 'MENU';
+        
+        const moveVector = new THREE.Vector2(0, 0);
+        let isMoving = false;
+        let touchStartPos = { x: 0, y: 0 };
+        let cameraAngleX = 0;
+
+        const container = document.getElementById('canvas-container');
+        const overlay = document.getElementById('overlay-screen');
+        const startBtn = document.getElementById('start-btn');
+        const hudLevel = document.getElementById('hud-level');
+        const hudScore = document.getElementById('hud-score');
+        const hudHp = document.getElementById('hud-hp');
+        const btnAction = document.getElementById('btn-action');
+
+        initThree();
+        setupEvents();
+
+        function initThree() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color('#0b0c10');
+            scene.fog = new THREE.FogExp2('#1f2833', 0.035);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight('#1a1a2e', 0.5);
+            scene.add(ambientLight);
+
+            const torchLight = new THREE.PointLight('#ff5722', 2.5, 20, 2);
+            torchLight.position.set(0, 4, 0);
+            torchLight.castShadow = true;
+            scene.add(torchLight);
+
+            buildLevel(currentLevel);
+
+            let clock = new THREE.Clock();
+            function animate() {
+                requestAnimationFrame(animate);
+                let delta = clock.getDelta();
+                if (gameState === 'PLAYING') {
+                    updateGame(delta);
+                }
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function buildLevel(lvl) {
+            walls.forEach(w => scene.remove(w));
+            obstacles.forEach(o => scene.remove(o));
+            collectibles.forEach(c => scene.remove(c));
+            if (floor) scene.remove(floor);
+            if (player) scene.remove(player);
+            if (exitPortal) scene.remove(exitPortal);
+
+            walls = [];
+            obstacles = [];
+            collectibles = [];
+
+            const floorGeo = new THREE.PlaneGeometry(40, 40);
+            const floorMat = new THREE.MeshStandardMaterial({ color: '#2c3539', roughness: 0.9, metalness: 0.1 });
+            floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            const playerGeo = new THREE.BoxGeometry(0.8, 1.6, 0.8);
+            const playerMat = new THREE.MeshStandardMaterial({ color: lvl === 1 ? '#45a29e' : lvl === 2 ? '#66fcf1' : '#c5a059', roughness: 0.5 });
+            player = new THREE.Mesh(playerGeo, playerMat);
+            player.position.set(0, 0.8, 15);
+            player.castShadow = true;
+            scene.add(player);
+
+            const wallMat = new THREE.MeshStandardMaterial({ color: '#1f2833', roughness: 0.8 });
+            createWall(0, 2, -20, 40, 4, 1, wallMat);
+            createWall(0, 2, 20, 40, 4, 1, wallMat);
+            createWall(-20, 2, 0, 1, 4, 40, wallMat);
+            createWall(20, 2, 0, 1, 4, 40, wallMat);
+
+            if (lvl === 1) {
+                createObstacle(0, 0.5, 5, 4, 0.5, 1, '#ff3300');
+                createObstacle(-5, 0.5, -2, 1, 0.5, 6, '#ff3300');
+                createObstacle(5, 0.5, -5, 6, 0.5, 1, '#ff3300');
+            } else if (lvl === 2) {
+                createObstacle(-3, 0.5, 2, 3, 0.5, 3, '#ff5722');
+                createObstacle(3, 0.5, -3, 3, 0.5, 3, '#ff5722');
+            } else {
+                createObstacle(0, 0.5, 0, 8, 0.5, 2, '#9900cc');
+            }
+
+            for (let i = 0; i < 5; i++) {
+                const coinGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16);
+                const coinMat = new THREE.MeshStandardMaterial({ color: '#f39c12', metalness: 0.9, roughness: 0.2 });
+                const coin = new THREE.Mesh(coinGeo, coinMat);
+                coin.rotation.x = Math.PI / 2;
+                coin.position.set((Math.random() - 0.5) * 30, 0.4, (Math.random() - 0.5) * 30);
+                coin.castShadow = true;
+                scene.add(coin);
+                collectibles.push(coin);
+            }
+
+            const portalGeo = new THREE.BoxGeometry(2, 3, 0.5);
+            const portalMat = new THREE.MeshStandardMaterial({ color: lvl === 3 ? '#ffD700' : '#45a29e', emissive: lvl === 3 ? '#ffaa00' : '#114444', roughness: 0.2 });
+            exitPortal = new THREE.Mesh(portalGeo, portalMat);
+            exitPortal.position.set(0, 1.5, -18);
+            exitPortal.castShadow = true;
+            scene.add(exitPortal);
+        }
+
+        function createWall(x, y, z, w, h, d, mat) {
+            const wallGeo = new THREE.BoxGeometry(w, h, d);
+            const wall = new THREE.Mesh(wallGeo, mat);
+            wall.position.set(x, y, z);
+            wall.castShadow = true;
+            wall.receiveShadow = true;
+            scene.add(wall);
+            walls.push(wall);
+        }
+
+        function createObstacle(x, y, z, w, h, d, color) {
+            const obsGeo = new THREE.BoxGeometry(w, h, d);
+            const obsMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.4, emissive: color, emissiveIntensity: 0.3 });
+            const obs = new THREE.Mesh(obsGeo, obsMat);
+            obs.position.set(x, y, z);
+            obs.castShadow = true;
+            scene.add(obs);
+            obstacles.push(obs);
+        }
+
+        function updateGame(delta) {
+            if (isMoving) {
+                const speed = 7 * delta;
+                player.position.x += moveVector.x * speed;
+                player.position.z += moveVector.y * speed;
+                player.position.x = Math.max(-19, Math.min(19, player.position.x));
+                player.position.z = Math.max(-19, Math.min(19, player.position.z));
+            }
+
+            const camDistZ = 8, camDistY = 5;
+            camera.position.x = player.position.x + Math.sin(cameraAngleX) * camDistZ;
+            camera.position.z = player.position.z + Math.cos(cameraAngleX) * camDistZ;
+            camera.position.y = player.position.y + camDistY;
+            camera.lookAt(player.position.x, player.position.y + 0.5, player.position.z);
+
+            collectibles.forEach((coin, index) => {
+                if (coin && player.position.distanceTo(coin.position) < 1.2) {
+                    scene.remove(coin);
+                    collectibles.splice(index, 1);
+                    score += 100;
+                    hudScore.innerText = `স্কোর: ${score}`;
+                }
+            });
+
+            obstacles.forEach(obs => {
+                if (player.position.distanceTo(obs.position) < 1.5) {
+                    health -= 0.5;
+                    hudHp.innerText = `স্বাস্থ্য: ${Math.max(0, Math.floor(health))}%`;
+                    if (health <= 0) {
+                        triggerGameOver("আপনি ফাঁদে পড়ে মারা গেছেন!");
+                    }
+                }
+            });
+
+            if (player.position.distanceTo(exitPortal.position) < 1.5) {
+                if (currentLevel < 3) {
+                    currentLevel++;
+                    health = 100;
+                    hudLevel.innerText = `লেভেল: ${currentLevel}`;
+                    buildLevel(currentLevel);
+                } else {
+                    triggerWin();
+                }
+            }
+        }
+
+        function triggerGameOver(msg) {
+            gameState = 'GAMEOVER';
+            overlay.style.display = 'flex';
+            overlay.querySelector('h1').innerText = "গেম ওভার";
+            overlay.querySelector('p').innerText = msg;
+            startBtn.innerText = "পুনরায় চেষ্টা করুন";
+        }
+
+        function triggerWin() {
+            gameState = 'WIN';
+            overlay.style.display = 'flex';
+            overlay.querySelector('h1').innerText = "অভিনন্দন! আপনি বিজয়ী!";
+            overlay.querySelector('p').innerText = `আপনি সফলভাবে 'The Lost Relic' উদ্ধার করেছেন! মোট স্কোর: ${score}`;
+            startBtn.innerText = "আবার খেলুন";
+        }
+
+        function setupEvents() {
+            startBtn.addEventListener('click', () => {
+                overlay.style.display = 'none';
+                if (gameState === 'GAMEOVER' || gameState === 'WIN') {
+                    currentLevel = 1;
+                    score = 0;
+                    health = 100;
+                    hudLevel.innerText = `লেভেল: ${currentLevel}`;
+                    hudScore.innerText = `স্কোর: ${score}`;
+                    hudHp.innerText = `স্বাস্থ্য: ${health}%`;
+                    buildLevel(currentLevel);
+                }
+                gameState = 'PLAYING';
+            });
+
+            const zone = document.getElementById('joystick-zone');
+            const knob = document.getElementById('joystick-knob');
+            let maxDist = 45;
+
+            zone.addEventListener('touchstart', (e) => {
+                let rect = zone.getBoundingClientRect();
+                touchStartPos.x = rect.left + rect.width / 2;
+                touchStartPos.y = rect.top + rect.height / 2;
+                handleTouchMove(e.touches[0]);
+            });
+
+            zone.addEventListener('touchmove', (e) => {
+                handleTouchMove(e.touches[0]);
+            });
+
+            zone.addEventListener('touchend', () => {
+                isMoving = false;
+                moveVector.set(0, 0);
+                knob.style.transform = `translate(0px, 0px)`;
+            });
+
+            function handleTouchMove(touch) {
+                let dx = touch.clientX - touchStartPos.x;
+                let dy = touch.clientY - touchStartPos.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist > maxDist) {
+                    dx = (dx / dist) * maxDist;
+                    dy = (dy / dist) * maxDist;
+                }
+                knob.style.transform = `translate(${dx}px, ${dy}px)`;
+                moveVector.set(dx / maxDist, dy / maxDist);
+                isMoving = true;
+            }
+
+            let isSwiping = false;
+            let lastX = 0;
+
+            window.addEventListener('touchstart', (e) => {
+                if (e.touches[0].clientX > window.innerWidth / 2) {
+                    isSwiping = true;
+                    lastX = e.touches[0].clientX;
+                }
+            });
+
+            window.addEventListener('touchmove', (e) => {
+                if (isSwiping) {
+                    let currentX = e.touches[0].clientX;
+                    let deltaX = currentX - lastX;
+                    cameraAngleX -= deltaX * 0.005;
+                    lastX = currentX;
+                }
+            });
+
+            window.addEventListener('touchend', () => {
+                isSwiping = false;
+            });
+
+            btnAction.addEventListener('click', () => {
+                score += 50;
+                hudScore.innerText = `স্কোর: ${score}`;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+    </script>
+</body>
+</html>
